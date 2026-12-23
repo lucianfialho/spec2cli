@@ -1,13 +1,14 @@
-import { resolveAuthHint, simplifyName } from "./spec-hints.js";
+import { resolveAuthHint } from "./spec-hints.js";
 import { FLAGS, firstLine, normalizeBlock } from "./agent-help-shared.js";
-import type { Operation, OperationGroup, OpenAPISpec, Param } from "../parser/types.js";
+import type { NamedGroup, NamedOperation } from "./command-names.js";
+import type { OpenAPISpec, Param } from "../parser/types.js";
 
 /** Root: everything the agent needs to navigate, nothing it needs to act. */
-export function describeRoot(groups: OperationGroup[], spec: OpenAPISpec): Record<string, unknown> {
+export function describeRoot(groups: NamedGroup[], spec: OpenAPISpec): Record<string, unknown> {
   const groupList: Record<string, string> = {};
   for (const g of groups) {
     const n = g.operations.length;
-    groupList[g.tag] = `${n} command${n === 1 ? "" : "s"}`;
+    groupList[g.name] = `${n} command${n === 1 ? "" : "s"}`;
   }
 
   return {
@@ -26,30 +27,29 @@ export function describeRoot(groups: OperationGroup[], spec: OpenAPISpec): Recor
 }
 
 /** Group: command names and one-line summaries. No parameters yet. */
-export function describeGroup(group: OperationGroup, spec: OpenAPISpec): Record<string, unknown> {
+export function describeGroup(group: NamedGroup, spec: OpenAPISpec): Record<string, unknown> {
   const commands: Record<string, string> = {};
-  for (const op of group.operations) {
-    commands[simplifyName(op.id, group.tag)] = `${op.method} — ${firstLine(op.summary || op.description)}`;
+  for (const { name, op } of group.operations) {
+    commands[name] = `${op.method} — ${firstLine(op.summary || op.description)}`;
   }
 
   return {
     api: spec.info.title,
-    group: group.tag,
+    group: group.name,
     commands,
-    next: `--agent-help ${group.tag} <command>  (parameters and full description)`,
+    next: `--agent-help ${group.name} <command>  (parameters and full description)`,
   };
 }
 
 /** Command: the full picture, including descriptions a summary would drop. */
 export function describeOp(
-  op: Operation,
-  group: OperationGroup,
+  { name, op }: NamedOperation,
+  group: NamedGroup,
   spec: OpenAPISpec
 ): Record<string, unknown> {
-  const name = simplifyName(op.id, group.tag);
   const detail: Record<string, unknown> = {
     api: spec.info.title,
-    group: group.tag,
+    group: group.name,
     command: name,
     method: op.method,
     path: op.path,
@@ -64,7 +64,7 @@ export function describeOp(
   if (optional.length > 0) detail.optional = optional.map(describeParam);
 
   detail.example = [
-    `spec2cli ${group.tag} ${name}`,
+    `spec2cli ${group.name} ${name}`,
     ...required.map((p) => `--${p.name} <${p.type}>`),
   ].join(" ");
 
@@ -81,7 +81,7 @@ function describeParam(p: Param): Record<string, unknown> {
 
 /** Search: group-level detail for matches across every group. */
 export function searchOps(
-  groups: OperationGroup[],
+  groups: NamedGroup[],
   spec: OpenAPISpec,
   query: string
 ): Record<string, unknown> {
@@ -89,11 +89,10 @@ export function searchOps(
   const matches: Record<string, string> = {};
 
   for (const group of groups) {
-    for (const op of group.operations) {
-      const name = simplifyName(op.id, group.tag);
+    for (const { name, op } of group.operations) {
       const haystack = [op.id, name, op.summary, op.description, op.path].join(" ").toLowerCase();
       if (terms.every((t) => haystack.includes(t))) {
-        matches[`${group.tag} ${name}`] = `${op.method} — ${firstLine(op.summary || op.description)}`;
+        matches[`${group.name} ${name}`] = `${op.method} — ${firstLine(op.summary || op.description)}`;
       }
     }
   }

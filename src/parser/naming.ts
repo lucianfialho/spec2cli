@@ -13,7 +13,11 @@ function generateOperationId(method: string, path: string): string {
 
   if (segments.length === 0) return method;
 
-  const resource = segments[segments.length - 1];
+  // `/fipe/marcas/v1` is about marcas, not about v1. Naming it after the version
+  // gives every versioned route in a group the same name.
+  const named = segments.filter((s) => !/^v\d+$/i.test(s));
+  const candidates = named.length > 0 ? named : segments;
+  const resource = candidates[candidates.length - 1];
   const singular = resource.endsWith("s") ? resource.slice(0, -1) : resource;
 
   switch (method) {

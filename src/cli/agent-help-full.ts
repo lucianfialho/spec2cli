@@ -1,19 +1,20 @@
-import { resolveAuthHint, simplifyName } from "./spec-hints.js";
+import { resolveAuthHint } from "./spec-hints.js";
 import { FLAGS, firstLine } from "./agent-help-shared.js";
-import type { OperationGroup, OpenAPISpec } from "../parser/types.js";
+import type { NamedGroup } from "./command-names.js";
+import type { OpenAPISpec } from "../parser/types.js";
 
 /**
  * Every command with its parameters, in one payload — what --agent-help emitted
  * before it was served progressively. Kept as an escape hatch, and as the
  * baseline the bench harness measures progressive disclosure against.
  */
-export function fullDump(groups: OperationGroup[], spec: OpenAPISpec): Record<string, unknown> {
+export function fullDump(groups: NamedGroup[], spec: OpenAPISpec): Record<string, unknown> {
   const commands: Record<string, unknown> = {};
 
   for (const group of groups) {
     const groupCmds: Record<string, unknown> = {};
 
-    for (const op of group.operations) {
+    for (const { name, op } of group.operations) {
       const cmd: Record<string, unknown> = {
         method: op.method,
         desc: firstLine(op.summary || op.description),
@@ -39,10 +40,10 @@ export function fullDump(groups: OperationGroup[], spec: OpenAPISpec): Record<st
         });
       }
 
-      groupCmds[simplifyName(op.id, group.tag)] = cmd;
+      groupCmds[name] = cmd;
     }
 
-    commands[group.tag] = groupCmds;
+    commands[group.name] = groupCmds;
   }
 
   return {

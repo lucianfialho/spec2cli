@@ -1,6 +1,6 @@
 import { stringify as toYaml } from "yaml";
 import { VALUE_FLAGS } from "./flags.js";
-import { simplifyName } from "./spec-hints.js";
+import { nameGroups } from "./command-names.js";
 import { findGroup, findOp } from "./agent-help-shared.js";
 import { describeRoot, describeGroup, describeOp, searchOps } from "./agent-help-views.js";
 import { fullDump } from "./agent-help-full.js";
@@ -84,10 +84,12 @@ export function printAgentHelp(
 const PROGRESSIVE_THRESHOLD = 400;
 
 function buildAgentHelp(
-  groups: OperationGroup[],
+  operationGroups: OperationGroup[],
   spec: OpenAPISpec,
   selector: AgentHelpSelector
 ): Record<string, unknown> {
+  const groups = nameGroups(operationGroups);
+
   if (selector.all) return fullDump(groups, spec);
   if (selector.find) return searchOps(groups, spec, selector.find);
 
@@ -99,7 +101,7 @@ function buildAgentHelp(
 
   const group = findGroup(groups, selector.group);
   if (!group) {
-    return { error: `unknown group: ${selector.group}`, groups: groups.map((g) => g.tag) };
+    return { error: `unknown group: ${selector.group}`, groups: groups.map((g) => g.name) };
   }
 
   if (!selector.command) return describeGroup(group, spec);
@@ -108,8 +110,8 @@ function buildAgentHelp(
   if (!op) {
     return {
       error: `unknown command: ${selector.command}`,
-      group: group.tag,
-      commands: group.operations.map((o) => simplifyName(o.id, group.tag)),
+      group: group.name,
+      commands: group.operations.map((o) => o.name),
     };
   }
 

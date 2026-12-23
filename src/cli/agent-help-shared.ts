@@ -1,5 +1,4 @@
-import { simplifyName } from "./spec-hints.js";
-import type { Operation, OperationGroup } from "../parser/types.js";
+import type { NamedGroup, NamedOperation } from "./command-names.js";
 
 export const FLAGS = {
   "--output": "json | pretty | table | yaml | quiet",
@@ -35,14 +34,18 @@ export function normalizeBlock(text: string): string {
   return [lines[0], ...lines.slice(1).map((l) => l.slice(strip))].join("\n");
 }
 
-export function findGroup(groups: OperationGroup[], name: string): OperationGroup | undefined {
+/** Accepts the command name or the spec's own tag, whichever the caller has. */
+export function findGroup(groups: NamedGroup[], name: string): NamedGroup | undefined {
   const wanted = name.toLowerCase();
-  return groups.find((g) => g.tag.toLowerCase() === wanted);
+  return (
+    groups.find((g) => g.name === wanted) ?? groups.find((g) => g.group.tag.toLowerCase() === wanted)
+  );
 }
 
-export function findOp(group: OperationGroup, name: string): Operation | undefined {
+export function findOp(group: NamedGroup, name: string): NamedOperation | undefined {
   const wanted = name.toLowerCase();
-  return group.operations.find(
-    (o) => simplifyName(o.id, group.tag).toLowerCase() === wanted || o.id.toLowerCase() === wanted
+  return (
+    group.operations.find((o) => o.name.toLowerCase() === wanted) ??
+    group.operations.find((o) => o.op.id.toLowerCase() === wanted)
   );
 }
