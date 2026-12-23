@@ -5,6 +5,7 @@ import { validateResponse } from "../validator/schema.js";
 import { filterPii } from "@lucianfialho/pii-filter";
 import { printDryRun } from "./dry-run.js";
 import { nameGroups } from "./command-names.js";
+import { isUnsafePathValue } from "../executor/request.js";
 import { flagNameForParam, optionValueForParam } from "./options.js";
 import { EXIT, classifyStatus, classifyThrown, fail, failMissingInput } from "./errors.js";
 import type { RuntimeConfig } from "../executor/types.js";
@@ -79,6 +80,16 @@ export function buildDynamicCommands(
           } else {
             params[p.name] = value;
           }
+        }
+
+        const unsafe = op.params.find(
+          (p) => p.in === "path" && params[p.name] !== undefined && isUnsafePathValue(String(params[p.name]))
+        );
+        if (unsafe) {
+          fail(config.output, {
+            kind: "usage",
+            message: `Invalid value for --${flagNameForParam(unsafe.name)}: "${String(params[unsafe.name])}"`,
+          });
         }
 
         if (config.dryRun) {
