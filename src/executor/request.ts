@@ -33,7 +33,7 @@ export function buildUrl(op: Operation, params: Record<string, unknown>, baseUrl
   let path = op.path;
   for (const p of op.params) {
     if (p.in === "path" && params[p.name] !== undefined) {
-      path = path.replace(`{${p.name}}`, String(params[p.name]));
+      path = path.replace(`{${p.name}}`, encodePathValue(p.name, String(params[p.name])));
     }
   }
 
@@ -49,6 +49,21 @@ export function buildUrl(op: Operation, params: Record<string, unknown>, baseUrl
   }
 
   return url.toString();
+}
+
+/** Values that would change the route even once encoded: URL resolves dot segments. */
+export function isUnsafePathValue(value: string): boolean {
+  return value === "" || value === "." || value === "..";
+}
+
+/**
+ * A path parameter is one segment. Left raw, `../../admin` or `1?all=true`
+ * sends the request, and the caller's credential, to a different route.
+ * Characters RFC 3986 allows inside a segment are kept readable.
+ */
+function encodePathValue(name: string, value: string): string {
+  if (isUnsafePathValue(value)) throw new Error(`Invalid value for --${name}: "${value}"`);
+  return encodeURIComponent(value).replace(/%(40|3A|2C|24|2B|3D)/g, (m) => decodeURIComponent(m));
 }
 
 /**

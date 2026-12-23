@@ -4,6 +4,9 @@
 
 ### Fixed
 
+**Path parameters are now percent-encoded.** A value containing `/`, `..`, `?` or
+`#` could change which route was called. Empty, `.` and `..` are rejected.
+
 **`--agent-help` advertised commands that did not exist.** It printed the spec's
 tag (`FIPE`, `Feriados Nacionais`) where the CLI only accepts the sanitized name
 (`fipe`, `feriados-nacionais`), and listed colliding commands under one name, so
