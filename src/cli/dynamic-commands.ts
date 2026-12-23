@@ -4,9 +4,8 @@ import { formatOutput } from "../output/formatters.js";
 import { validateResponse } from "../validator/schema.js";
 import { filterPii } from "@lucianfialho/pii-filter";
 import { printDryRun } from "./dry-run.js";
-import { commandNamesForGroup } from "./command-names.js";
+import { nameGroups } from "./command-names.js";
 import { flagNameForParam, optionValueForParam } from "./options.js";
-import { sanitizeCommandName, uniqueName } from "./sanitize.js";
 import { EXIT, classifyStatus, classifyThrown, fail, failMissingInput } from "./errors.js";
 import type { RuntimeConfig } from "../executor/types.js";
 import type { OperationGroup, OpenAPISpec } from "../parser/types.js";
@@ -28,15 +27,11 @@ export function buildDynamicCommands(
   config: RuntimeConfig,
   spec?: OpenAPISpec
 ): void {
-  const usedNames = new Set<string>();
-  for (const group of groups) {
-    const groupName = uniqueName(sanitizeCommandName(group.tag), usedNames);
+  for (const { name: groupName, group, operations } of nameGroups(groups)) {
     const groupCmd = prog.command(groupName).description(group.description);
 
-    const cmdNames = commandNamesForGroup(group);
-
-    for (const [index, op] of group.operations.entries()) {
-      const cmd = groupCmd.command(cmdNames[index]).description(op.summary || op.description);
+    for (const { name: cmdName, op } of operations) {
+      const cmd = groupCmd.command(cmdName).description(op.summary || op.description);
 
       for (const p of op.params) {
         // A spec parameter is free to be named `filter[name]`; a flag is not.
@@ -62,7 +57,7 @@ export function buildDynamicCommands(
           (p) => p.required && optionValueForParam(opts, p.name) === undefined
         );
         if (missing.length > 0) {
-          failMissingInput(config.output, `${groupName} ${cmdNames[index]}`, missing);
+          failMissingInput(config.output, `${groupName} ${cmdName}`, missing);
         }
 
         const params: Record<string, unknown> = {};

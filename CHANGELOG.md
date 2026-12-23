@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+**`--agent-help` advertised commands that did not exist.** It printed the spec's
+tag (`FIPE`, `Feriados Nacionais`) where the CLI only accepts the sanitized name
+(`fipe`, `feriados-nacionais`), and listed colliding commands under one name, so
+all but the last were missing from the catalog. Help and the command tree now
+take their names from the same place.
+
+### Changed
+
+**Versioned routes without an `operationId` are named after their resource.**
+`/fipe/marcas/v1` gives `listmarcas` instead of `listv1`. This renames the
+commands generated for such specs; specs that set `operationId` are unaffected.
+
 ## 0.9.0
 
 ### Fixed
